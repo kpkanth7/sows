@@ -42,10 +42,21 @@ function forecastProps(item) {
   };
 }
 
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000);
+  if (diff < 60) return `${diff}m ago`;
+  const hours = Math.floor(diff / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
 function CompanyCard({ item, emptyCopy }) {
   const chips = reasonChips(item);
   const summary = summaryText(item);
   const forecast = forecastProps(item);
+  const latestSignal = item.latestHeadline;
+  const latestSignalMeta = [item.latestSource, timeAgo(item.latestPublishedAt)].filter(Boolean).join(' · ');
 
   return (
     <div className="card glass-panel p-4 investor-hub-forecast-card">
@@ -67,6 +78,16 @@ function CompanyCard({ item, emptyCopy }) {
 
       {summary ? <p className="text-sm text-muted investor-hub-brief-anywhere">{summary}</p> : null}
 
+      {latestSignal ? (
+        <div className="investor-hub-latest-signal">
+          <span className="investor-hub-latest-signal-label">Latest tracked signal</span>
+          <strong className="investor-hub-latest-signal-title">{latestSignal}</strong>
+          {latestSignalMeta ? (
+            <span className="text-xs text-muted">{latestSignalMeta}</span>
+          ) : null}
+        </div>
+      ) : null}
+
       {chips.length > 0 ? (
         <div
           className="flex gap-2 flex-wrap mt-3"
@@ -85,7 +106,7 @@ function CompanyCard({ item, emptyCopy }) {
   );
 }
 
-function Section({ title, rows, emptyCopy }) {
+function Section({ sectionId, title, rows, emptyCopy }) {
   return (
     <section className="investor-hub-forecast-section">
       <div className="flex items-center justify-between gap-3 mb-3">
@@ -108,7 +129,10 @@ function Section({ title, rows, emptyCopy }) {
           {rows.map((item, index) => (
             <CompanyCard
               key={item.id || `${title}-${item.ticker || item.name || index}`}
-              item={item}
+              item={{
+                ...item,
+                summary: item.narratives?.[sectionId] || item.summary,
+              }}
               emptyCopy={emptyCopy}
             />
           ))}
@@ -169,6 +193,7 @@ export default function ForecastsRadarPanel({
       </div>
       <div className="investor-hub-section-frame">
         <Section
+          sectionId={activeSection}
           title={active.title}
           rows={active.rows}
           emptyCopy={active.emptyCopy}

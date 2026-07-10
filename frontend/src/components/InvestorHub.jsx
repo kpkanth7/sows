@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Target, Users, TrendingUp, DollarSign, Rocket, FileText, Newspaper } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { cache } from '../services/cache';
-import { buildEventMap, getUpcomingCatalyst } from '../lib/catalysts';
+import { buildEventMap } from '../lib/catalysts';
+import { buildForecastRows, buildNewsMap } from '../lib/investorHub';
 import InsiderTradesPanel from './InsiderTradesPanel';
 import DarkHorsePanel from './DarkHorsePanel';
 import MaterialEventsPanel from './MaterialEventsPanel';
@@ -17,67 +18,6 @@ const DEFAULT_DATA = {
   privateWatchlist: [],
   influencers: [],
 };
-
-const FORECAST_WEIGHT = {
-  strong_bullish: 1.15,
-  bullish: 0.9,
-  neutral: 0.4,
-  bearish: -0.7,
-  high_risk: -1.0,
-};
-
-function average(values) {
-  if (!values.length) return 0;
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
-}
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function formatHeadline(newsBucket) {
-  return newsBucket?.latestSummary || newsBucket?.latestTitle || null;
-}
-
-function buildNewsMap(newsRows) {
-  const buckets = new Map();
-  for (const row of newsRows || []) {
-    const names = Array.isArray(row.entity_names) ? row.entity_names : [];
-    for (const name of names) {
-      if (!buckets.has(name)) {
-        buckets.set(name, {
-          count: 0,
-          buzzValues: [],
-          sentimentValues: [],
-          categories: new Set(),
-          latestTitle: null,
-          latestSummary: null,
-        });
-      }
-      const bucket = buckets.get(name);
-      bucket.count += 1;
-      if (row.buzz_v2 != null) bucket.buzzValues.push(Number(row.buzz_v2));
-      if (row.sentiment != null) bucket.sentimentValues.push(Number(row.sentiment));
-      if (row.category) bucket.categories.add(row.category);
-      if (!bucket.latestTitle) {
-        bucket.latestTitle = row.title;
-        bucket.latestSummary = row.summary;
-      }
-    }
-  }
-
-  return new Map(
-    Array.from(buckets.entries()).map(([name, bucket]) => [
-      name,
-      {
-        ...bucket,
-        buzzAvg: average(bucket.buzzValues),
-        sentimentAvg: average(bucket.sentimentValues),
-        categories: Array.from(bucket.categories),
-      },
-    ]),
-  );
-}
 
 function buildDarkHorseMap(rows) {
   const map = new Map();
@@ -122,142 +62,6 @@ function buildInsiderMap(rows) {
     map.set(row.company_id, current);
   }
   return map;
-}
-
-function buildForecastRows(companies, newsMap, darkHorseMap, earningsMap, upgradeMap, insiderMap, eventMap) {
-  const summaries = companies.map((company) => {
-    const news = newsMap.get(company.name) || {
-      count: 0,
-      buzzAvg: 0,
-      sentimentAvg: 0,
-      categories: [],
-      latestTitle: null,
-      latestSummary: null,
-    };
-    const darkHorse = darkHorseMap.get(company.id);
-    const earnings = earningsMap.get(company.id) || [];
-    const catalyst = getUpcomingCatalyst({ company, eventMap, earnings });
-    const nextEarnings = catalyst?.kind === 'earnings'
-      ? earnings.find((row) => row.earnings_date === catalyst.date) || null
-      : (earnings.find((row) => row.earnings_date === catalyst?.date) || null);
-    const upgrades = upgradeMap.get(company.id) || { up: 0, down: 0 };
-    const insider = insiderMap.get(company.id) || { buys: 0, sells: 0 };
-    const daysToCatalyst = catalyst ? Math.round((new Date(catalyst.date) - new Date(new Date().toISOString().slice(0, 10))) / 86400000) : null;
-    const forecastConfidence = Number(company.forecast_confidence || 0);
-    const forecastTilt = FORECAST_WEIGHT[company.forecast_direction] || 0;
-    const sentimentAvg = Number(news.sentimentAvg || 0);
-    const buzzAvg = Number(news.buzzAvg || 0);
-    const articleCount = Number(news.count || 0);
-    const darkHorseScore = Number(darkHorse?.score || 0);
-    const upgradeDelta = upgrades.up - upgrades.down;
-    const insiderBias = insider.buys - insider.sells;
-    const upcomingCatalyst = daysToCatalyst != null && daysToCatalyst >= 0 && daysToCatalyst <= 45;
-
-    const reasons = [];
-    if (articleCount >= 4) reasons.push(`${articleCount} news items / 7d`);
-    if (buzzAvg >= 35) reasons.push(`buzz ${Math.round(buzzAvg)}`);
-    if (sentimentAvg >= 0.18) reasons.push('positive tone building');
-    if (sentimentAvg <= -0.18) reasons.push('negative tone building');
-    if (darkHorseScore >= 55) reasons.push(`dark-horse ${Math.round(darkHorseScore)}`);
-    if (upgradeDelta > 0) reasons.push(`${upgrades.up} analyst upgrades`);
-    if (upgradeDelta < 0) reasons.push(`${upgrades.down} analyst downgrades`);
-    if (insiderBias > 0) reasons.push('net insider buying');
-    if (insiderBias < 0) reasons.push('net insider selling');
-    if (upcomingCatalyst && catalyst) {
-      reasons.push(`${catalyst.type.replace('_', ' ')} in ${daysToCatalyst === 0 ? 'today' : `${daysToCatalyst}d`}`);
-    }
-
-    const derivedMomentumScore = clamp(
-      forecastConfidence * Math.max(forecastTilt, 0) * 0.5 +
-      articleCount * 7 +
-      Math.max(sentimentAvg, 0) * 30 +
-      buzzAvg * 0.45 +
-      darkHorseScore * 0.35 +
-      Math.max(upgradeDelta, 0) * 9 +
-      (upcomingCatalyst ? 14 - Math.min(daysToCatalyst, 14) : 0),
-      0,
-      100,
-    );
-
-    const derivedRiskScore = clamp(
-      (company.forecast_direction === 'bearish' ? 24 : 0) +
-      (company.forecast_direction === 'high_risk' ? 38 : 0) +
-      Math.max(-sentimentAvg, 0) * 34 +
-      Math.max(-upgradeDelta, 0) * 10 +
-      Math.min((insider.sells / 50000), 24) +
-      (Number(company.controversy_score || 0) * 0.25),
-      0,
-      100,
-    );
-
-    const derivedCatalystScore = clamp(
-      (upcomingCatalyst ? 60 - Math.min(daysToCatalyst * 2, 40) : 0) +
-      (catalyst?.scoreBoost || 0) +
-      articleCount * 3 +
-      Math.max(buzzAvg - 20, 0) * 0.25,
-      0,
-      100,
-    );
-
-    const momentumScore = Number(company.momentum_score ?? derivedMomentumScore);
-    const riskScore = Number(company.risk_score ?? derivedRiskScore);
-    const catalystScore = Number(company.catalyst_score ?? derivedCatalystScore);
-
-    const privateScore = clamp(
-      company.is_private
-        ? (Number(company.last_valuation || 0) / 1e10) +
-          articleCount * 5 +
-          Math.max(sentimentAvg, 0) * 25 +
-          Math.max(forecastConfidence * Math.max(forecastTilt, 0) * 0.35, 0)
-        : 0,
-      0,
-      100,
-    );
-
-    return {
-      id: company.id,
-      name: company.name,
-      ticker: company.ticker,
-      sector: company.sector,
-      isPrivate: company.is_private,
-      forecast_direction: company.forecast_direction,
-      forecast_confidence: company.forecast_confidence,
-      investorBrief: company.investor_brief,
-      articleCount,
-      buzzAvg,
-      sentimentAvg,
-      darkHorseScore,
-      reasons: reasons.slice(0, 4),
-      latestHeadline: formatHeadline(news),
-      summary: company.investor_brief || formatHeadline(news) || null,
-      nextEventLabel: catalyst?.label || null,
-      latestValuation: company.last_valuation,
-      marketCap: company.market_cap,
-      momentumScore,
-      riskScore,
-      catalystScore,
-      privateScore,
-    };
-  });
-
-  return {
-    momentumLeaders: summaries
-      .filter((row) => row.momentumScore > 0)
-      .sort((a, b) => b.momentumScore - a.momentumScore)
-      .slice(0, 6),
-    riskBuildUp: summaries
-      .filter((row) => row.riskScore > 0)
-      .sort((a, b) => b.riskScore - a.riskScore)
-      .slice(0, 6),
-    catalystsAhead: summaries
-      .filter((row) => row.catalystScore > 0)
-      .sort((a, b) => b.catalystScore - a.catalystScore)
-      .slice(0, 6),
-    privateWatchlist: summaries
-      .filter((row) => row.isPrivate)
-      .sort((a, b) => b.privateScore - a.privateScore)
-      .slice(0, 6),
-  };
 }
 
 function buildInfluencerRows(influencers, recentSignals) {
@@ -356,7 +160,7 @@ export default function InvestorHub() {
           .order('name'),
         supabase
           .from('news_items')
-          .select('title, summary, entity_names, buzz_v2, sentiment, category, published_at')
+          .select('title, summary, source, source_credibility_tier, entity_names, buzz_v2, sentiment, category, published_at')
           .gte('published_at', newsSince)
           .order('published_at', { ascending: false })
           .limit(1000),
