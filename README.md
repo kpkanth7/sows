@@ -162,6 +162,8 @@ The core bet is simple: tech investing gets easier when narrative, filings, rese
 
 ## Local development
 
+Before running the project, create a Supabase project and execute `supabase/schema.sql` in its SQL Editor. Use the project's URL and anon key for the frontend, and keep the service role key in the Python environment or GitHub Actions secrets.
+
 ### 1. Frontend
 
 ```bash
@@ -187,6 +189,8 @@ source .venv/bin/activate
 pip install -r scripts/requirements.txt
 ```
 
+Copy `.env.example` to `.env` in the repository root and fill in the Supabase and data provider credentials for the ingestors you plan to run. For scheduled jobs, configure the corresponding GitHub Actions secrets.
+
 ### 3. Run an ingestor manually
 
 Examples:
@@ -202,6 +206,10 @@ python3 -m scripts.generate_daily_digest
 ```bash
 PYTHONPATH=scripts pytest tests/ -q
 ```
+
+### 5. Deployment
+
+For Vercel, import the repository, set the root directory to `frontend/`, and configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the project settings.
 
 ## Current reality, plainly
 

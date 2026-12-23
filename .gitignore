@@ -1,30 +1,23 @@
+# Dependencies and build output
 node_modules/
 dist/
-.DS_Store
 .venv/
+
+# Python cache and test output
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 .pytest_cache/
 .coverage
 coverage/
 htmlcov/
+
+# Environment files
 .env
-.env.local
+.env.*
+!.env.example
 
-# Local-only security assessment / threat model notes (never commit)
-SECURITY.md
-security.md
-
-# Local-only AI agent handoff notes (never commit)
-handoff.md
-HANDOFF.md
-
-# Local-only planning tracker (keep in folder, never commit)
-tasks/todo.md
-
-# Local-only agent / instruction notes
-.superpowers/
-AGENTS.md
-INSTRUCTIONS.md
-docs/superpowers/
+# Local files
+.DS_Store
+/todo/
+/skills/
+/tests/images/
