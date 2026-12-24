@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from dotenv import load_dotenv
 import sys
+from companies_config import REQUIRES_CONTEXT
 
 ROOT_ENV = Path(__file__).resolve().parents[1] / ".env"
 if ROOT_ENV.exists():
@@ -227,7 +228,7 @@ def extract_entities(text: str, known_entities: list) -> list:
         # Match canonical name
         pattern = r'\b' + re.escape(entity.lower()) + r'\b'
         if re.search(pattern, text_lower):
-            if not _has_ambiguous_entity_context(text_lower, entity):
+            if entity in REQUIRES_CONTEXT and not _has_ambiguous_entity_context(text_lower, entity):
                 continue
             found.add(entity)
             continue

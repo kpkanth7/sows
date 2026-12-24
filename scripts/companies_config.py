@@ -88,12 +88,12 @@ TIER3_COMPANIES = [
     {'name': 'Shopify', 'ticker': 'SHOP', 'is_private': False, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'Shopify', 'region': 'Canada'},
     {'name': 'Coinbase', 'ticker': 'COIN', 'is_private': False, 'sector': 'Fintech', 'is_ai_company': False, 'github_org': 'coinbase', 'region': 'US'},
     {'name': 'Robinhood', 'ticker': 'HOOD', 'is_private': False, 'sector': 'Fintech', 'is_ai_company': False, 'github_org': 'robinhood', 'region': 'US'},
-    {'name': 'Unity', 'ticker': 'U', 'is_private': False, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'Unity-Technologies', 'region': 'US'},
+    {'name': 'Unity', 'ticker': 'U', 'is_private': False, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'Unity-Technologies', 'region': 'US', 'requires_context': True},
     {'name': 'Roblox', 'ticker': 'RBLX', 'is_private': False, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'Roblox', 'region': 'US'},
     {'name': 'Discord', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'discord', 'last_valuation': 15000000000, 'valuation_source': 'Funding round (2021)', 'region': 'US'},
     {'name': 'Figma', 'ticker': 'FIG', 'is_private': False, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'figma', 'region': 'US'},
-    {'name': 'Notion', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'makenotion', 'last_valuation': 10000000000, 'valuation_source': 'Series C (2021)', 'region': 'US'},
-    {'name': 'Linear', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'linear', 'last_valuation': 400000000, 'valuation_source': 'Series A (2023)', 'region': 'US'},
+    {'name': 'Notion', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'makenotion', 'last_valuation': 10000000000, 'valuation_source': 'Series C (2021)', 'region': 'US', 'requires_context': True},
+    {'name': 'Linear', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'linear', 'last_valuation': 400000000, 'valuation_source': 'Series A (2023)', 'region': 'US', 'requires_context': True},
     {'name': 'Vercel', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'vercel', 'last_valuation': 3200000000, 'valuation_source': 'Series D (2024)', 'region': 'US'},
     {'name': 'Supabase', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'supabase', 'last_valuation': 1000000000, 'valuation_source': 'Series B (2024)', 'region': 'US'},
     {'name': 'Replit', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': True, 'github_org': 'replit', 'last_valuation': 800000000, 'valuation_source': 'Series B extension (2023)', 'region': 'US'},
@@ -108,8 +108,8 @@ TIER3_COMPANIES = [
     {'name': 'Pinecone', 'ticker': None, 'is_private': True, 'sector': 'AI', 'is_ai_company': True, 'github_org': 'pinecone-io', 'last_valuation': 1000000000, 'valuation_source': 'Series B (Apr 2023)', 'region': 'US'},
     {'name': 'Groq', 'ticker': None, 'is_private': True, 'sector': 'AI Hardware', 'is_ai_company': True, 'github_org': 'groq', 'last_valuation': 2800000000, 'valuation_source': 'Series D (Aug 2024)', 'region': 'US'},
     {'name': 'Cerebras', 'ticker': None, 'is_private': True, 'sector': 'AI Hardware', 'is_ai_company': True, 'github_org': 'Cerebras', 'last_valuation': 4000000000, 'valuation_source': 'Pre-IPO round (2024)', 'region': 'US'},
-    {'name': 'Modal', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'modal-labs', 'last_valuation': 300000000, 'valuation_source': 'Series A (2023)', 'region': 'US'},
-    {'name': 'Together AI', 'ticker': None, 'is_private': True, 'sector': 'AI', 'is_ai_company': True, 'github_org': 'togethercomputer', 'last_valuation': 1300000000, 'valuation_source': 'Series A (Mar 2024)', 'region': 'US'},
+    {'name': 'Modal', 'ticker': None, 'is_private': True, 'sector': 'Software', 'is_ai_company': False, 'github_org': 'modal-labs', 'last_valuation': 300000000, 'valuation_source': 'Series A (2023)', 'region': 'US', 'requires_context': True},
+    {'name': 'Together AI', 'ticker': None, 'is_private': True, 'sector': 'AI', 'is_ai_company': True, 'github_org': 'togethercomputer', 'last_valuation': 1300000000, 'valuation_source': 'Series A (Mar 2024)', 'region': 'US', 'requires_context': True},
     {'name': 'Qdrant', 'ticker': None, 'is_private': True, 'sector': 'AI', 'is_ai_company': True, 'github_org': 'qdrant', 'last_valuation': 200000000, 'valuation_source': 'Series A (Jan 2024)', 'region': 'Europe'},
     {'name': 'LangChain', 'ticker': None, 'is_private': True, 'sector': 'AI', 'is_ai_company': True, 'github_org': 'langchain-ai', 'last_valuation': 200000000, 'valuation_source': 'Series A (2024)', 'region': 'US'},
     # --- added global public: China ---
@@ -181,6 +181,9 @@ TIER3_COMPANIES = [
 ]
 
 ALL_COMPANIES = [c['name'] for c in TIER1_COMPANIES + TIER2_COMPANIES + TIER3_COMPANIES]
+
+# Names that are common English words and need context to avoid false positives.
+REQUIRES_CONTEXT = {c['name'] for c in TIER1_COMPANIES + TIER2_COMPANIES + TIER3_COMPANIES if c.get('requires_context')}
 
 TIER1_NAMES = {c['name'] for c in TIER1_COMPANIES}
 TIER2_NAMES = {c['name'] for c in TIER2_COMPANIES}

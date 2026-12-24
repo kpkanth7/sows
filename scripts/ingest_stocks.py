@@ -288,6 +288,7 @@ def main():
             'region': comp.get('region'),
             'last_valuation': comp.get('last_valuation'),
             'valuation_source': comp.get('valuation_source'),
+            'requires_context': comp.get('requires_context', False),
         }
 
         try:

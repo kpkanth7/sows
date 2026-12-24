@@ -22,7 +22,8 @@ def main() -> None:
                     'github_org': c['github_org'],
                     'poll_tier': tier,
                     'last_valuation': c.get('last_valuation'),
-                    'valuation_source': c.get('valuation_source')
+                    'valuation_source': c.get('valuation_source'),
+                    'requires_context': c.get('requires_context', False),
                 }
                 res = sb.table('companies').select('id').eq('name', c['name']).execute()
                 if res.data:

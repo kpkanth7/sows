@@ -75,6 +75,7 @@ ALTER TABLE companies ADD COLUMN IF NOT EXISTS region TEXT;
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS momentum_score NUMERIC(5,2) DEFAULT 0;
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS risk_score NUMERIC(5,2) DEFAULT 0;
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS catalyst_score NUMERIC(5,2) DEFAULT 0;
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS requires_context BOOLEAN DEFAULT false;
 CREATE INDEX IF NOT EXISTS idx_companies_region ON companies(region);
 CREATE INDEX IF NOT EXISTS idx_companies_momentum ON companies(momentum_score DESC);
 CREATE INDEX IF NOT EXISTS idx_companies_risk ON companies(risk_score DESC);
