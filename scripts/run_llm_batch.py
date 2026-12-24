@@ -217,7 +217,7 @@ def update_company_briefs(sb):
         companies = res.data
         
         if not has_llm_capacity(sb, 1):
-            logger.warning("LLM capacity reached before processing briefs.")
+            logger.warning("LLM capacity reached before processing briefs.", extra={"health_partial": True})
             return
 
         time_limit = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
@@ -321,7 +321,7 @@ def main():
     sb = get_client()
     provider = get_primary_provider()
     if not has_llm_capacity(sb, 1):
-        logger.warning(f"No LLM capacity left for provider chain starting with {provider}")
+        logger.warning(f"No LLM capacity left for provider chain starting with {provider}", extra={"health_partial": True})
         return
         
     six_hours_ago = (datetime.now(timezone.utc) - timedelta(hours=6)).isoformat()
@@ -341,10 +341,5 @@ def main():
     update_company_briefs(sb)
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'run_llm_batch', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'run_llm_batch', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('run_llm_batch', main)

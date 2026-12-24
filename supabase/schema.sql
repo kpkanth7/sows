@@ -421,6 +421,16 @@ CREATE TABLE IF NOT EXISTS health_checks (
 
 CREATE INDEX IF NOT EXISTS idx_health_last_run ON health_checks(last_run DESC);
 
+-- Phase 4.2: per-run history so the /status page can compute 24h success rates.
+CREATE TABLE IF NOT EXISTS health_check_history (
+    id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    job_name    TEXT NOT NULL,
+    status      TEXT NOT NULL,          -- 'ok' | 'error' | 'partial'
+    detail      TEXT,
+    last_run    TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_health_history_job_run ON health_check_history(job_name, last_run DESC);
+
 -- ============================================================
 -- FINNHUB EXTRAS (earnings, insider, recommendations, upgrades)
 -- ============================================================
@@ -508,6 +518,7 @@ ALTER TABLE events_calendar ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company_poll_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE api_quota_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE health_checks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE health_check_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE earnings_calendar ENABLE ROW LEVEL SECURITY;
 ALTER TABLE insider_transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE analyst_recommendations ENABLE ROW LEVEL SECURITY;
@@ -534,6 +545,8 @@ DROP POLICY IF EXISTS "public_read_events" ON events_calendar;
 CREATE POLICY "public_read_events"            ON events_calendar    FOR SELECT USING (true);
 DROP POLICY IF EXISTS "public_read_health_checks" ON health_checks;
 CREATE POLICY "public_read_health_checks"     ON health_checks      FOR SELECT USING (true);
+DROP POLICY IF EXISTS "public_read_health_history" ON health_check_history;
+CREATE POLICY "public_read_health_history"     ON health_check_history FOR SELECT USING (true);
 DROP POLICY IF EXISTS "public_read_earnings" ON earnings_calendar;
 CREATE POLICY "public_read_earnings"          ON earnings_calendar  FOR SELECT USING (true);
 DROP POLICY IF EXISTS "public_read_insider" ON insider_transactions;
@@ -542,13 +555,16 @@ DROP POLICY IF EXISTS "public_read_recommendations" ON analyst_recommendations;
 CREATE POLICY "public_read_recommendations"   ON analyst_recommendations FOR SELECT USING (true);
 DROP POLICY IF EXISTS "public_read_upgrade_downgrade" ON upgrade_downgrade;
 CREATE POLICY "public_read_upgrade_downgrade" ON upgrade_downgrade   FOR SELECT USING (true);
--- claims and poll_config and quota_log are internal — no public read
+-- claims and poll_config are internal — no public read
+-- api_quota_log contains daily/minute API call counters; exposed read-only for the
+-- dashboard /status page so users can see pipeline health and quota headroom.
 DROP POLICY IF EXISTS "no_public_claims" ON claims;
 CREATE POLICY "no_public_claims"              ON claims             FOR SELECT USING (false);
 DROP POLICY IF EXISTS "no_public_poll_config" ON company_poll_config;
 CREATE POLICY "no_public_poll_config"         ON company_poll_config FOR SELECT USING (false);
 DROP POLICY IF EXISTS "no_public_quota_log" ON api_quota_log;
-CREATE POLICY "no_public_quota_log"           ON api_quota_log      FOR SELECT USING (false);
+DROP POLICY IF EXISTS "public_read_quota_log" ON api_quota_log;
+CREATE POLICY "public_read_quota_log"          ON api_quota_log      FOR SELECT USING (true);
 
 -- NOTE: INSERT/UPDATE/DELETE are only done by GitHub Actions using the
 -- service_role key which bypasses RLS entirely. The anon key has NO write access.

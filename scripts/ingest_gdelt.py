@@ -88,10 +88,5 @@ def main():
 
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_gdelt', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_gdelt', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_gdelt', main)

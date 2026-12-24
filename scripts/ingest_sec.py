@@ -51,7 +51,8 @@ def main():
     user_agent = os.environ.get("SEC_USER_AGENT", "").strip()
     if not user_agent or "@" not in user_agent:
         logger.warning("SEC_USER_AGENT not set or missing email — skipping SEC ingest. "
-                       "Set it as a repo secret in the form 'AppName email@example.com'.")
+                       "Set it as a repo secret in the form 'AppName email@example.com'.",
+                       extra={"health_partial": True})
         return
     try:
         resp = httpx.get(SEC_FEED, headers={"User-Agent": user_agent}, timeout=20)
@@ -100,10 +101,5 @@ def main():
 
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_sec', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_sec', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_sec', main)

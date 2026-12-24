@@ -49,7 +49,7 @@ def main():
     ph_token = get_producthunt_token()
     
     if not ph_token:
-        logger.warning("Product Hunt token unavailable")
+        logger.warning("Product Hunt token unavailable", extra={"health_partial": True})
         return
         
     query = """
@@ -108,10 +108,5 @@ def main():
         logger.error(f"Error fetching ProductHunt: {e}")
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_producthunt', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_producthunt', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_producthunt', main)

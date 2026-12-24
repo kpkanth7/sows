@@ -20,7 +20,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 import httpx
 from textblob import TextBlob
-from db import get_client, record_health
+from db import get_client, run_with_health
 from companies_config import TIER1_COMPANIES, TIER2_COMPANIES, TIER3_COMPANIES
 from ingest_news import save_news, calc_buzz, sentiment_text
 
@@ -71,7 +71,7 @@ def main():
 
     for comp in companies:
         if time.monotonic() - started > MAX_RUNTIME_SECONDS:
-            logger.warning("CourtListener time budget reached; ending partial run cleanly.")
+            logger.warning("CourtListener time budget reached; ending partial run cleanly.", extra={"health_partial": True})
             break
         name = comp['name']
         params = {
@@ -83,12 +83,12 @@ def main():
         try:
             resp = httpx.get(API_BASE, params=params, headers=headers, timeout=REQUEST_TIMEOUT)
             if resp.status_code == 429:
-                logger.warning("CourtListener 429 — quota/rate limit reached; ending partial run cleanly.")
+                logger.warning("CourtListener 429 — quota/rate limit reached; ending partial run cleanly.", extra={"health_partial": True})
                 rate_limited = True
                 break
             resp.raise_for_status()
         except Exception as e:
-            logger.warning(f"CourtListener fetch error for {name}: {e}")
+            logger.warning(f"CourtListener fetch error for {name}: {e}", extra={"health_partial": True})
             continue
         queried += 1
         results = (resp.json() or {}).get('results', []) or []
@@ -125,9 +125,4 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-        record_health(get_client(), 'ingest_courtlistener', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_courtlistener', 'error', str(e))
-        raise
+    run_with_health('ingest_courtlistener', main)

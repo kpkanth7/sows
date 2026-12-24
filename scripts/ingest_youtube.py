@@ -58,7 +58,7 @@ def main():
     youtube_api_key = os.environ.get('YOUTUBE_API_KEY')
     
     if not youtube_api_key:
-        logger.warning("YOUTUBE_API_KEY not set")
+        logger.warning("YOUTUBE_API_KEY not set", extra={"health_partial": True})
         return
         
     youtube = build('youtube', 'v3', developerKey=youtube_api_key, cache_discovery=False)
@@ -85,7 +85,7 @@ def main():
             influencer_id = res.data[0]['id']
             
             if not check_quota(sb, 'youtube', 1):
-                logger.warning("YouTube quota limit reached")
+                logger.warning("YouTube quota limit reached", extra={"health_partial": True})
                 break
 
             # Skip the channels().list lookup — config already stores the uploads
@@ -263,10 +263,5 @@ def main():
             logger.error(f"Error processing YouTube channel {name}: {e}")
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_youtube', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_youtube', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_youtube', main)

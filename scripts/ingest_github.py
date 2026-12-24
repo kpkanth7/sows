@@ -127,7 +127,7 @@ def _build_query(batch):
 
 def fetch_releases_via_graphql(sb, github_token):
     if not github_token:
-        logger.warning("GH_PAT/GITHUB_TOKEN not set — skipping GraphQL releases fetch.")
+        logger.warning("GH_PAT/GITHUB_TOKEN not set — skipping GraphQL releases fetch.", extra={"health_partial": True})
         return
     orgs = [(c, c['github_org']) for c in ALL_COMPANIES_LIST if c.get('github_org')]
     if not orgs:
@@ -153,7 +153,7 @@ def fetch_releases_via_graphql(sb, github_token):
         cost = ((body.get('data') or {}).get('rateLimit') or {}).get('cost', 1)
         log_api_call(sb, 'github', cost)
         if body.get('errors'):
-            logger.warning(f"GraphQL errors: {body['errors'][:2]}")
+            logger.warning(f"GraphQL errors: {body['errors'][:2]}", extra={"health_partial": True})
 
         data = body.get('data') or {}
         for i, (comp, org) in enumerate(batch):
@@ -224,10 +224,5 @@ def main():
 
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_github', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_github', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_github', main)

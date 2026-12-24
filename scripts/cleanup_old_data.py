@@ -41,10 +41,5 @@ def main():
 
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'cleanup_old_data', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'cleanup_old_data', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('cleanup_old_data', main)

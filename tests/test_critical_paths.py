@@ -4,7 +4,7 @@ Pure functions only — no network, no live Supabase. The DB client is faked.
 Run: PYTHONPATH=scripts pytest tests/ -q   (or just `pytest` from repo root)
 """
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from ingest_news import (
     calc_buzz,
@@ -97,7 +97,7 @@ class _FakeClient:
 
 
 def test_check_quota_allows_and_blocks():
-    today = str(date.today())
+    today = datetime.now(timezone.utc).date().isoformat()
     # unknown source (no row) -> allowed
     assert check_quota(_FakeClient([]), "newsource") is True
     # well under limit -> allowed
@@ -110,7 +110,7 @@ def test_check_quota_allows_and_blocks():
 
 def test_check_quota_blocks_when_per_minute_budget_is_near_limit():
     now = datetime.now(timezone.utc).isoformat()
-    today = str(date.today())
+    today = datetime.now(timezone.utc).date().isoformat()
     minute_hot = _FakeClient([{
         "calls_today": 10,
         "daily_limit": 100,
@@ -124,7 +124,7 @@ def test_check_quota_blocks_when_per_minute_budget_is_near_limit():
 
 def test_check_quota_resets_minute_bucket_after_cooldown():
     cooled_down = (datetime.now(timezone.utc) - timedelta(seconds=70)).isoformat()
-    today = str(date.today())
+    today = datetime.now(timezone.utc).date().isoformat()
     recovered = _FakeClient([{
         "calls_today": 10,
         "daily_limit": 100,

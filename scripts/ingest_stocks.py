@@ -394,6 +394,8 @@ def main():
                     'market_cap': market_cap,
                     'change_pct': change_pct
                 }).execute()
+            else:
+                logger.warning("No stock price available for %s", ticker, extra={"health_partial": True})
 
             if finnhub_client and check_quota(sb, 'finnhub'):
                 try:
@@ -436,10 +438,5 @@ def main():
             logger.error(f"Error processing stock for {name}: {e}")
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_stocks', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_stocks', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_stocks', main)

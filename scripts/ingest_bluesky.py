@@ -113,7 +113,7 @@ def main():
             
             did = resolve_handle_public(handle)
             if not did:
-                logger.warning(f"Failed to resolve handle {handle} to DID, skipping.")
+                logger.warning(f"Failed to resolve handle {handle} to DID, skipping.", extra={"health_partial": True})
                 continue
                 
             feed = client.get_author_feed(actor=did, limit=20)
@@ -152,7 +152,7 @@ def main():
                             category = enriched['category']
                             llm_processed_flag = True
                         except Exception as e:
-                            logger.warning(f"Bluesky LLM enrichment failed for {handle}: {e}")
+                            logger.warning(f"Bluesky LLM enrichment failed for {handle}: {e}", extra={"health_partial": True})
                             entities = extract_entities(text, ALL_COMPANIES)
                     else:
                         entities = extract_entities(text, ALL_COMPANIES)
@@ -192,10 +192,5 @@ def main():
             logger.error(f"Error processing bluesky handle {handle}: {e}")
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_bluesky', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_bluesky', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_bluesky', main)

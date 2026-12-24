@@ -23,7 +23,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from math import sqrt
 
-from db import get_client, record_health
+from db import get_client, run_with_health
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -337,9 +337,4 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-        record_health(get_client(), 'compute_dark_horses', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'compute_dark_horses', 'error', str(e))
-        raise
+    run_with_health('compute_dark_horses', main)

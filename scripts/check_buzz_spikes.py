@@ -93,10 +93,5 @@ def main():
         logger.error(f"Error checking buzz spikes: {e}")
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'check_buzz_spikes', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'check_buzz_spikes', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('check_buzz_spikes', main)

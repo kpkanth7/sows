@@ -3,7 +3,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from companies_config import TIER1_NAMES, TIER2_NAMES
-from db import get_client, record_health
+from db import get_client, run_with_health
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -200,9 +200,4 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-        record_health(get_client(), 'update_company_scores', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'update_company_scores', 'error', str(e))
-        raise
+    run_with_health('update_company_scores', main)

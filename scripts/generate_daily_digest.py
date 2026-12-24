@@ -18,7 +18,7 @@ import json
 from datetime import datetime, timedelta, timezone, date
 from collections import Counter
 
-from db import get_client, record_health
+from db import get_client, run_with_health
 from llm import generate_llm_content, strip_json_fence, has_llm_capacity
 
 logging.basicConfig(level=logging.INFO)
@@ -348,7 +348,7 @@ def main():
         sb = get_client()
     except Exception as e:
         logger.warning(f"Supabase unavailable — skipping digest: {e}")
-        return {'status': 'partial', 'detail': f'Supabase unavailable; digest skipped: {e}'[:500]}
+        return {'status': 'partial', 'detail': 'Supabase unavailable; digest skipped.'}
 
     if not has_llm_capacity(sb, 1):
         logger.warning("LLM quota exhausted — skipping digest.")
@@ -375,7 +375,7 @@ def main():
         logger.warning(f"LLM parse failed ({e}) — saving prompt-only fallback.")
         summary = "Digest unavailable (LLM error). Top movers by signal frequency below."
         top = _fallback_tickers(signals)
-        result = {'status': 'partial', 'detail': f'LLM digest fallback used: {e}'[:500]}
+        result = {'status': 'partial', 'detail': 'LLM digest fallback used. See job logs.'}
 
     today = datetime.now(timezone.utc).date().isoformat()
     sb.table('daily_digests').upsert({
@@ -390,15 +390,4 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        result = main() or {'status': 'ok', 'detail': None}
-        try:
-            record_health(get_client(), 'generate_daily_digest', result['status'], result.get('detail'))
-        except Exception as e:
-            logger.warning(f"Could not record digest health: {e}")
-    except Exception as e:
-        try:
-            record_health(get_client(), 'generate_daily_digest', 'error', str(e))
-        except Exception as record_err:
-            logger.warning(f"Could not record digest error health: {record_err}")
-        raise
+    run_with_health('generate_daily_digest', main)

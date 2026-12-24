@@ -24,7 +24,7 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 
-from db import get_client, record_health
+from db import get_client, run_with_health
 from llm import generate_llm_content, strip_json_fence, has_llm_capacity
 
 logging.basicConfig(level=logging.INFO)
@@ -102,7 +102,7 @@ def _validate_batch(sb, batch):
         parsed = json.loads(strip_json_fence(text))
         return {str(k): str(v).upper() for k, v in (parsed or {}).items()}
     except Exception as e:
-        logger.warning(f"LLM batch validate failed: {e}")
+        logger.warning(f"LLM batch validate failed: {e}", extra={"health_partial": True})
         return {}
 
 
@@ -146,7 +146,7 @@ def main():
     _decay_all(sb)
 
     if not has_llm_capacity(sb, 1):
-        logger.warning("LLM quota exhausted — skipping validation pass.")
+        logger.warning("LLM quota exhausted — skipping validation pass.", extra={"health_partial": True})
         return
 
     cutoff = (datetime.now(timezone.utc) - timedelta(days=VALIDATION_AGE_DAYS)).isoformat()
@@ -167,7 +167,7 @@ def main():
     processed = 0
     for i in range(0, len(claims), CLAIMS_PER_PROMPT):
         if not has_llm_capacity(sb, 1):
-            logger.warning("Quota tripped mid-run; stopping.")
+            logger.warning("Quota tripped mid-run; stopping.", extra={"health_partial": True})
             break
         batch = claims[i:i + CLAIMS_PER_PROMPT]
         outcomes = _validate_batch(sb, batch)
@@ -179,9 +179,4 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-        record_health(get_client(), 'update_influencer_trust', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'update_influencer_trust', 'error', str(e))
-        raise
+    run_with_health('update_influencer_trust', main)

@@ -8,6 +8,7 @@ import InvestorHub from "./components/InvestorHub";
 import ConferenceCalendar from "./components/ConferenceCalendar";
 import ComparisonWidget from "./components/ComparisonWidget";
 import ErrorBoundary from "./components/ErrorBoundary";
+import StatusPage from "./pages/Status.jsx";
 
 const ROOT_TITLE = "Tech-Intel | Technology Company Intelligence";
 const ROOT_DESCRIPTION =
@@ -24,6 +25,10 @@ const TOP_TAB_META = {
   investors: {
     label: "Investor Hub",
     description: "Review investor forecasts, catalysts, influencer track records, insider activity, and daily digest signals in one place.",
+  },
+  status: {
+    label: "Status",
+    description: "Pipeline health, ingestor success rates, and API quota headroom for the Tech-Intel data collection jobs.",
   },
 };
 
@@ -80,9 +85,27 @@ function applySeoMetadata(activeTab) {
   setMetaContent('meta[property="og:url"]', canonicalHref);
 }
 
+function tabFromLocation() {
+  const tab = window.location.pathname.replace(/^\/+|\/+$/g, "");
+  return Object.hasOwn(TOP_TAB_META, tab) ? tab : "news";
+}
+
 export default function App() {
   const [theme, setTheme] = useState("dark");
-  const [activeTab, setActiveTab] = useState("news");
+  const [activeTab, setActiveTab] = useState(tabFromLocation);
+
+  const navigateToTab = (tab) => {
+    if (window.location.pathname !== `/${tab}`) {
+      window.history.pushState(null, "", `/${tab}`);
+    }
+    setActiveTab(tab);
+  };
+
+  useEffect(() => {
+    const syncTab = () => setActiveTab(tabFromLocation());
+    window.addEventListener("popstate", syncTab);
+    return () => window.removeEventListener("popstate", syncTab);
+  }, []);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("techintel-theme") || "dark";
@@ -117,7 +140,7 @@ export default function App() {
 
   return (
     <div className="app-container">
-      <Navbar theme={theme} toggleTheme={toggleTheme} activeTab={activeTab} setActiveTab={setActiveTab} />
+      <Navbar theme={theme} toggleTheme={toggleTheme} activeTab={activeTab} setActiveTab={navigateToTab} />
       <LiveTicker />
       
       <main className="main-content app-main">
@@ -148,6 +171,12 @@ export default function App() {
                 </ErrorBoundary>
               </aside>
             </div>
+          )}
+
+          {activeTab === 'status' && (
+            <ErrorBoundary label="Status page failed to load.">
+              <StatusPage />
+            </ErrorBoundary>
           )}
         </div>
       </main>

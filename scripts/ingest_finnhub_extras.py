@@ -188,7 +188,7 @@ def main():
     sb = get_client()
     api_key = os.environ.get('FINNHUB_API_KEY')
     if not api_key:
-        logger.warning("FINNHUB_API_KEY not set — skipping finnhub extras.")
+        logger.warning("FINNHUB_API_KEY not set — skipping finnhub extras.", extra={"health_partial": True})
         return
     client = finnhub.Client(api_key=api_key)
 
@@ -204,10 +204,5 @@ def main():
 
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_finnhub_extras', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_finnhub_extras', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_finnhub_extras', main)

@@ -489,7 +489,7 @@ def fetch_thenewsapi(sb):
     logger.info("Fetching TheNewsAPI")
     api_token = os.environ.get('THENEWSAPI_KEY') or os.environ.get('THENEWSAPI_TOKEN')
     if not api_token:
-        logger.warning("Neither THENEWSAPI_KEY nor THENEWSAPI_TOKEN set")
+        logger.warning("Neither THENEWSAPI_KEY nor THENEWSAPI_TOKEN set", extra={"health_partial": True})
         return
         
     page = 1
@@ -603,10 +603,5 @@ def main():
     logger.info("ingest_news completed.")
 
 if __name__ == '__main__':
-    from db import get_client, record_health
-    try:
-        main()
-        record_health(get_client(), 'ingest_news', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'ingest_news', 'error', str(e))
-        raise
+    from db import run_with_health
+    run_with_health('ingest_news', main)

@@ -1,6 +1,6 @@
 import os
 import logging
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
 from dotenv import load_dotenv
@@ -78,13 +78,13 @@ def check_quota(sb: Client, source_name: str, cost: int = 1) -> bool:
                     "daily_limit": defaults["daily_limit"],
                     "calls_this_min": 0,
                     "per_min_limit": defaults["per_min_limit"],
-                    "last_reset": str(date.today())
+                    "last_reset": str(datetime.now(timezone.utc).date())
                 }, on_conflict="source_name").execute()
                 return True
             return True
         row = res.data[0]
         now = datetime.now(timezone.utc)
-        today = str(date.today())
+        today = str(now.date())
 
         if row.get("last_reset") != today:
             sb.table("api_quota_log").update({
@@ -122,7 +122,7 @@ def log_api_call(sb: Client, source_name: str, cost: int = 1):
             .execute()
         )
         now = datetime.now(timezone.utc)
-        today = str(date.today())
+        today = str(now.date())
         if not res.data:
             defaults = LLM_QUOTA_DEFAULTS.get(source_name, {})
             # No row yet — create one so tracking works on a fresh DB
@@ -153,16 +153,66 @@ def log_api_call(sb: Client, source_name: str, cost: int = 1):
         logger.error(f"Error in log_api_call: {e}")
 
 def record_health(sb: Client, job_name: str, status: str, detail: str = None):
-    """Write last-run status for a job so failures are visible on the dashboard."""
+    """Write last-run status for a job so failures are visible on the dashboard.
+
+    Also records a history row so the /status page can compute a 24h success rate.
+    """
+    row = {
+        "job_name": job_name,
+        "status": status,
+        "detail": (detail or "")[:500],
+        "last_run": datetime.now(timezone.utc).isoformat(),
+    }
     try:
-        sb.table("health_checks").upsert({
-            "job_name": job_name,
-            "status": status,
-            "detail": (detail or "")[:500],
-            "last_run": "now()"
-        }, on_conflict="job_name").execute()
+        sb.table("health_checks").upsert(row, on_conflict="job_name").execute()
+        try:
+            sb.table("health_check_history").insert(row).execute()
+        except Exception as hist_err:
+            # Degrade gracefully until schema is re-run to add health_check_history.
+            logger.warning(
+                "health_check_history insert failed (schema may not be applied yet): %s",
+                hist_err,
+            )
     except Exception as e:
         logger.error(f"Error in record_health for {job_name}: {e}")
+
+
+class _JobHealthHandler(logging.Handler):
+    def __init__(self):
+        super().__init__(logging.WARNING)
+        self.failures = 0
+
+    def emit(self, record):
+        if Path(record.pathname).resolve().parent != _repo_root / "scripts":
+            return
+        if record.levelno >= logging.ERROR or getattr(record, "health_partial", False):
+            self.failures += 1
+
+
+def run_with_health(job_name, job):
+    """Record clean, degraded and failed execution outcomes while preserving job exit behavior."""
+    handler = _JobHealthHandler()
+    root_logger = logging.getLogger()
+    root_logger.addHandler(handler)
+    status, detail = "ok", None
+    try:
+        result = job()
+        if isinstance(result, dict):
+            status, detail = result.get("status", "ok"), result.get("detail")
+        if status == "ok" and handler.failures:
+            status = "partial"
+            detail = f"{handler.failures} errors or incomplete operations reported. See job logs."
+        return result
+    except Exception as exc:
+        status = "error"
+        detail = f"{type(exc).__name__}. See job logs."
+        raise
+    finally:
+        root_logger.removeHandler(handler)
+        try:
+            record_health(get_client(), job_name, status, detail)
+        except Exception as exc:
+            logger.warning("Could not record health for %s: %s", job_name, exc)
 
 COMPANY_SYNONYMS = {
     'Google': ['googl', 'goog', 'alphabet', 'google cloud', 'gemma', 'gemma-2', 'gemini'],

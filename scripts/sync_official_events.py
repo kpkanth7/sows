@@ -2,7 +2,7 @@ import logging
 from datetime import date
 
 from companies_config import OFFICIAL_EVENT_CATALOG
-from db import get_client, record_health
+from db import get_client, run_with_health
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -62,9 +62,4 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-        record_health(get_client(), 'sync_official_events', 'ok')
-    except Exception as e:
-        record_health(get_client(), 'sync_official_events', 'error', str(e))
-        raise
+    run_with_health('sync_official_events', main)
